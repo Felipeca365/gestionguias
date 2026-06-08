@@ -20,7 +20,9 @@ jobs:
           distribution: 'temurin'
 
       - name: Build with Maven
-        run: ./mvnw clean package -DskipTests
+        run: |
+          chmon +x mvnw
+          ./mvnw clean package -DskipTests
 
       - name: Login Docker Hub
         uses: docker/login-action@v3
