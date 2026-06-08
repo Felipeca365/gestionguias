@@ -1,0 +1,6 @@
+NumeroGuia: G002
+Transportista: Transportes Felipe
+Cliente: Empresa XYZ
+DireccionEntrega: Rancagua
+Fecha: 2026-06-07
+Estado: CREADA
