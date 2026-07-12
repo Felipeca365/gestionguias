@@ -16,10 +16,22 @@ public class GuiaDespachoService {
     @Autowired
     private GuiaDespachoRepository repository;
 
-    public GuiaDespacho guardarGuia(GuiaDespacho guia) {
-        GuiaDespacho guiaGuardada = repository.save(guia);
+    @Autowired
+    private GuiaProducer guiaProducer;
+
+   public GuiaDespacho guardarGuia(GuiaDespacho guia) {
+
+    GuiaDespacho guiaGuardada = repository.save(guia);
+
+    if (guiaGuardada.getNumeroGuia() != null
+            && !guiaGuardada.getNumeroGuia().isBlank()) {
+
         generarArchivo(guiaGuardada);
-        return guiaGuardada;
+    }
+
+    guiaProducer.enviarGuia(guiaGuardada);
+
+    return guiaGuardada;
     }
 
     public List<GuiaDespacho> obtenerTodas() {
@@ -30,11 +42,18 @@ public class GuiaDespachoService {
         return repository.findById(id).orElse(null);
     }
 
-    public List<GuiaDespacho> buscarPorTransportistaYFecha(String transportista, String fecha) {
-        return repository.findByTransportistaAndFecha(transportista, fecha);
+    public List<GuiaDespacho> buscarPorTransportistaYFecha(
+            String transportista,
+            String fecha) {
+
+        return repository.findByTransportistaAndFecha(
+                transportista,
+                fecha
+        );
     }
 
     public File obtenerArchivoGuia(Long id) {
+
         GuiaDespacho guia = repository.findById(id).orElse(null);
 
         if (guia == null || guia.getRutaArchivo() == null) {
@@ -50,30 +69,56 @@ public class GuiaDespachoService {
         return archivo;
     }
 
-    public GuiaDespacho actualizarGuia(Long id, GuiaDespacho guiaActualizada) {
-        GuiaDespacho guiaExistente = repository.findById(id).orElse(null);
+    public GuiaDespacho actualizarGuia(
+            Long id,
+            GuiaDespacho guiaActualizada) {
+
+        GuiaDespacho guiaExistente =
+                repository.findById(id).orElse(null);
 
         if (guiaExistente == null) {
             return null;
         }
 
-        guiaExistente.setNumeroGuia(guiaActualizada.getNumeroGuia());
-        guiaExistente.setTransportista(guiaActualizada.getTransportista());
-        guiaExistente.setCliente(guiaActualizada.getCliente());
-        guiaExistente.setDireccionEntrega(guiaActualizada.getDireccionEntrega());
-        guiaExistente.setFecha(guiaActualizada.getFecha());
-        guiaExistente.setEstado(guiaActualizada.getEstado());
+        guiaExistente.setNumeroGuia(
+                guiaActualizada.getNumeroGuia()
+        );
 
-        GuiaDespacho guiaGuardada = repository.save(guiaExistente);
+        guiaExistente.setTransportista(
+                guiaActualizada.getTransportista()
+        );
+
+        guiaExistente.setCliente(
+                guiaActualizada.getCliente()
+        );
+
+        guiaExistente.setDireccionEntrega(
+                guiaActualizada.getDireccionEntrega()
+        );
+
+        guiaExistente.setFecha(
+                guiaActualizada.getFecha()
+        );
+
+        guiaExistente.setEstado(
+                guiaActualizada.getEstado()
+        );
+
+        GuiaDespacho guiaGuardada =
+                repository.save(guiaExistente);
+
         generarArchivo(guiaGuardada);
 
         return guiaGuardada;
     }
 
     public void eliminarGuia(Long id) {
-        GuiaDespacho guia = repository.findById(id).orElse(null);
+
+        GuiaDespacho guia =
+                repository.findById(id).orElse(null);
 
         if (guia != null && guia.getRutaArchivo() != null) {
+
             File archivo = new File(guia.getRutaArchivo());
 
             if (archivo.exists()) {
@@ -85,25 +130,67 @@ public class GuiaDespachoService {
     }
 
     private void generarArchivo(GuiaDespacho guiaGuardada) {
-        try {
-            String nombreArchivo = "guias-temp/" + guiaGuardada.getNumeroGuia() + ".txt";
 
-            FileWriter writer = new FileWriter(nombreArchivo);
+        File carpeta = new File("guias-temp");
 
-            writer.write("NumeroGuia: " + guiaGuardada.getNumeroGuia() + "\n");
-            writer.write("Transportista: " + guiaGuardada.getTransportista() + "\n");
-            writer.write("Cliente: " + guiaGuardada.getCliente() + "\n");
-            writer.write("DireccionEntrega: " + guiaGuardada.getDireccionEntrega() + "\n");
-            writer.write("Fecha: " + guiaGuardada.getFecha() + "\n");
-            writer.write("Estado: " + guiaGuardada.getEstado() + "\n");
+        if (!carpeta.exists()) {
+            carpeta.mkdirs();
+        }
 
-            writer.close();
+        String nombreArchivo =
+                "guias-temp/"
+                + guiaGuardada.getNumeroGuia()
+                + ".txt";
+
+        try (FileWriter writer = new FileWriter(nombreArchivo)) {
+
+            writer.write(
+                    "NumeroGuia: "
+                    + guiaGuardada.getNumeroGuia()
+                    + "\n"
+            );
+
+            writer.write(
+                    "Transportista: "
+                    + guiaGuardada.getTransportista()
+                    + "\n"
+            );
+
+            writer.write(
+                    "Cliente: "
+                    + guiaGuardada.getCliente()
+                    + "\n"
+            );
+
+            writer.write(
+                    "DireccionEntrega: "
+                    + guiaGuardada.getDireccionEntrega()
+                    + "\n"
+            );
+
+            writer.write(
+                    "Fecha: "
+                    + guiaGuardada.getFecha()
+                    + "\n"
+            );
+
+            writer.write(
+                    "Estado: "
+                    + guiaGuardada.getEstado()
+                    + "\n"
+            );
 
             guiaGuardada.setRutaArchivo(nombreArchivo);
+
             repository.save(guiaGuardada);
 
         } catch (IOException e) {
-            e.printStackTrace();
+
+            throw new RuntimeException(
+                    "Error al generar el archivo de la guía "
+                    + guiaGuardada.getNumeroGuia(),
+                    e
+            );
         }
     }
 }

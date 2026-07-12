@@ -1,0 +1,46 @@
+services:
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq-gestionguias
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  gestionguias:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: backend-gestionguias
+    ports:
+      - "8080:8080"
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USERNAME: guest
+      RABBITMQ_PASSWORD: guest
+
+      DB_URL: "jdbc:oracle:thin:@plataformacursos_high?TNS_ADMIN=/app/wallet"
+      DB_USERNAME: ADMIN
+      DB_PASSWORD: ${DB_PASSWORD}
+
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
+      AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN}
+      AWS_REGION: us-east-1
+    volumes:
+      - ./src/main/resources/wallet:/app/wallet:ro
+      - ./guias-temp:/app/guias-temp
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped

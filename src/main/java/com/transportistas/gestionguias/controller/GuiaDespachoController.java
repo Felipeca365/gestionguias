@@ -70,14 +70,9 @@ public class GuiaDespachoController {
         return ResponseEntity.ok("Guia subida correctamente a S3 en: " + rutaS3);
     }
 
-    @GetMapping("/{id}/descargar")
+   @GetMapping("/{id}/descargar")
     public ResponseEntity<Resource> descargarGuia(
-            @PathVariable Long id,
-            @RequestParam String permiso) {
-
-        if (!permiso.equals("admin")) {
-            return ResponseEntity.status(403).build();
-        }
+        @PathVariable Long id) {
 
         File archivo = service.obtenerArchivoGuia(id);
 
@@ -88,8 +83,11 @@ public class GuiaDespachoController {
         Resource recurso = new FileSystemResource(archivo);
 
         return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + archivo.getName())
-                .body(recurso);
+            .header(
+                    HttpHeaders.CONTENT_DISPOSITION,
+                    "attachment; filename=" + archivo.getName()
+            )
+            .body(recurso);
     }
 
     @PutMapping("/{id}")
